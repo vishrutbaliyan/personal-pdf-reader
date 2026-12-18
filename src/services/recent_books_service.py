@@ -7,50 +7,52 @@ from src.utils.time_utils import current_timestamp
 
 
 class RecentBooksService:
-    """Business logic for recently opened books."""
+    """Business logic for recently opened documents, including on-demand deletion."""
 
-    MAX_RECENT_BOOKS = 10
+    MAX_RECENT_BOOKS = 20
 
-    def __init__(
-        self,
-        recent_books_store: RecentBooksStore | None = None,
-    ) -> None:
-        self._recent_books_store = (
-            recent_books_store or RecentBooksStore()
-        )
+    def __init__(self, recent_books_store: RecentBooksStore | None = None) -> None:
+        self._recent_books_store = recent_books_store or RecentBooksStore()
 
     def get_recent_books(self) -> list[RecentBook]:
         books: list[RecentBook] = []
-
         for raw_book in self._recent_books_store.get_recent_books():
+            if not isinstance(raw_book, dict):
+                continue
             try:
-                books.append(RecentBook.from_dict(raw_book))
+                book = RecentBook.from_dict(raw_book)
             except (TypeError, ValueError):
                 continue
-
+            if book.document_id and book.file_path:
+                books.append(book)
         return books
 
     def record_opened_book(self, document: PdfDocument) -> None:
-        books = self.get_recent_books()
-
         books = [
             book
-            for book in books
+            for book in self.get_recent_books()
             if book.document_id != document.document_id
         ]
-
         books.insert(
             0,
             RecentBook(
                 document_id=document.document_id,
                 file_path=str(document.file_path),
                 title=document.title,
+                file_format=document.file_format,
                 last_opened_at=current_timestamp(),
             ),
         )
-
         books = books[: self.MAX_RECENT_BOOKS]
+        self._recent_books_store.save_recent_books([book.to_dict() for book in books])
 
-        self._recent_books_store.save_recent_books(
-            [book.to_dict() for book in books]
-        )
+    def remove_recent_book(self, document_id: str) -> None:
+        books = [
+            book
+            for book in self.get_recent_books()
+            if book.document_id != document_id
+        ]
+        self._recent_books_store.save_recent_books([book.to_dict() for book in books])
+
+    def clear_recent_books(self) -> None:
+        self._recent_books_store.save_recent_books([])

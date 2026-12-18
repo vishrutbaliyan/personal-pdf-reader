@@ -16,15 +16,9 @@ class RecentBooksStore:
     def get_recent_books(self) -> list[dict]:
         data = self._json_store.read()
         raw_books = data.get("recent_books", [])
-
         if not isinstance(raw_books, list):
             return []
-
-        return raw_books
+        return [item for item in raw_books if isinstance(item, dict)]
 
     def save_recent_books(self, recent_books: list[dict]) -> None:
-        self._json_store.write(
-            {
-                "recent_books": recent_books,
-            }
-        )
+        self._json_store.write({"recent_books": recent_books})

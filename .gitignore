@@ -1,5 +1,7 @@
 .venv/
 __pycache__/
-*.pycgit
-data/progress.json
-data/recent_books.json
+*.pyc
+build/
+dist/
+data/*.json
+data/thumbnails/

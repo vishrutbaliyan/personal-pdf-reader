@@ -9,6 +9,7 @@ from src.models.pdf_document import PdfDocument
 from src.models.search_result import SearchResult
 from src.services.exceptions import PdfReaderError
 from src.services.pdf_service import PdfService
+from src.storage.search_history_store import SearchHistoryStore
 
 
 SmartSearchItem: TypeAlias = SearchResult | ChapterResult
@@ -22,17 +23,24 @@ class _SearchIndexCache:
 
 
 class SearchService:
-    """Unified smart search for page jumps, chapters, and full-text matches."""
+    """Unified smart search for page jumps, chapters, full-text matches, and search history."""
+
+    MAX_HISTORY_ITEMS = 12
 
     _CHAPTER_QUERY_RE = re.compile(r"^\s*(?:chapter|ch\.?)\s+([0-9]+|[ivxlcdm]+)\s*$", re.IGNORECASE)
     _CHAPTER_HEADING_RE = re.compile(
         r"^\s*(?:chapter|ch\.?)\s+([0-9]+|[ivxlcdm]+)\b[:.\-\s]*(.{0,90})$",
         re.IGNORECASE,
     )
-    _NUMBERED_HEADING_RE = re.compile(r"^\s*([0-9]{1,3})[.)]?\s+([A-Z][^\n]{3,90})$")
+    _NUMBERED_HEADING_RE = re.compile(r"^\s*([0-9]{1,3})[.)]\s+([A-Z][^\n]{3,90})$")
 
-    def __init__(self, pdf_service: PdfService) -> None:
+    def __init__(
+        self,
+        pdf_service: PdfService,
+        history_store: SearchHistoryStore | None = None,
+    ) -> None:
         self._pdf_service = pdf_service
+        self._history_store = history_store or SearchHistoryStore()
         self._current_document: PdfDocument | None = None
         self._cache: _SearchIndexCache | None = None
 
@@ -44,20 +52,52 @@ class SearchService:
         if document_id != cached_document_id:
             self._cache = None
 
-    def search(self, query: str) -> list[SmartSearchItem]:
+    def get_chapters(self) -> list[ChapterResult]:
+        document = self._require_document()
+        cache = self._ensure_cache(document)
+        return list(cache.chapters)
+
+    def search(self, query: str, record_history: bool = True) -> list[SmartSearchItem]:
         document = self._require_document()
         cleaned_query = query.strip()
         if not cleaned_query:
             return []
 
+        if record_history:
+            self.add_history(cleaned_query)
+
+        results: list[SmartSearchItem] = []
         page_jump = self._page_jump_result(cleaned_query, document.page_count)
         if page_jump is not None:
-            return [page_jump]
+            results.append(page_jump)
 
         cache = self._ensure_cache(document)
         chapter_results = self._search_chapters(cleaned_query, cache.chapters)
         text_results = self._search_text(cleaned_query, cache.page_text)
-        return [*chapter_results, *text_results]
+        results.extend(chapter_results)
+        results.extend(text_results)
+        return results
+
+    def get_history(self) -> list[str]:
+        return self._history_store.get_queries()
+
+    def add_history(self, query: str) -> list[str]:
+        cleaned = query.strip()
+        if not cleaned:
+            return self.get_history()
+        queries = [item for item in self.get_history() if item.lower() != cleaned.lower()]
+        queries.insert(0, cleaned)
+        queries = queries[: self.MAX_HISTORY_ITEMS]
+        self._history_store.save_queries(queries)
+        return queries
+
+    def delete_history_item(self, query: str) -> list[str]:
+        queries = [item for item in self.get_history() if item != query]
+        self._history_store.save_queries(queries)
+        return queries
+
+    def clear_history(self) -> None:
+        self._history_store.save_queries([])
 
     def _ensure_cache(self, document: PdfDocument) -> _SearchIndexCache:
         if self._cache is not None and self._cache.document_id == document.document_id:
@@ -76,7 +116,6 @@ class SearchService:
         toc_chapters = self._chapters_from_toc(document.page_count)
         if toc_chapters:
             return toc_chapters
-
         return self._fallback_chapters_from_text(document.page_count, page_text)
 
     def _chapters_from_toc(self, page_count: int) -> list[ChapterResult]:
@@ -188,10 +227,9 @@ class SearchService:
             return None
 
         page_number = int(query)
-        if page_number < 1 or page_number > page_count:
-            raise PdfReaderError(f"Page number must be between 1 and {page_count}.")
-
-        return SearchResult.page_jump(page_number - 1)
+        if 1 <= page_number <= page_count:
+            return SearchResult.page_jump(page_number - 1)
+        return None
 
     def _heading_candidates(self, text: str) -> list[str]:
         lines = [line.strip() for line in text.splitlines() if line.strip()]
@@ -217,7 +255,10 @@ class SearchService:
 
     def _chapter_number_in_title(self, chapter_number: str, title: str) -> bool:
         normalized_number = re.escape(chapter_number.lower())
-        pattern = rf"\b(?:chapter|ch\.?)\s+{normalized_number}\b|\b{normalized_number}[.)]?\s+"
+        pattern = (
+            rf"\b(?:chapter|ch\.?)\s+{normalized_number}\b"
+            rf"|^\s*{normalized_number}(?:[.):]|\s+)\s*"
+        )
         return re.search(pattern, title.lower()) is not None
 
     def _snippet(self, text: str, lowered_query: str) -> str:
@@ -239,5 +280,5 @@ class SearchService:
 
     def _require_document(self) -> PdfDocument:
         if self._current_document is None:
-            raise PdfReaderError("Open a PDF before using smart search.")
+            raise PdfReaderError("Open a document before using smart search.")
         return self._current_document

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import fitz
 from PyQt6.QtCore import QObject, QRunnable, Qt, QThread, QThreadPool, pyqtSignal
-from PyQt6.QtGui import QCloseEvent, QImage, QKeySequence, QShortcut
+from PyQt6.QtGui import QCloseEvent, QIcon, QImage, QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
@@ -24,7 +24,13 @@ from src.config.app_config import (
     DEFAULT_WINDOW_WIDTH,
     SUPPORTED_FILE_FILTER,
 )
-from src.config.paths import DARK_STYLE_PATH, LIGHT_STYLE_PATH, THUMBNAILS_DIR
+from src.config.paths import (
+    APP_ICON_ICO_PATH,
+    APP_ICON_PNG_PATH,
+    DARK_STYLE_PATH,
+    LIGHT_STYLE_PATH,
+    THUMBNAILS_DIR,
+)
 from src.models.chapter_result import ChapterResult
 from src.models.pdf_document import PdfDocument
 from src.services.bookmark_service import BookmarkService
@@ -177,6 +183,12 @@ class MainWindow(QMainWindow):
     def _setup_window(self) -> None:
         self.setWindowTitle(f"{APP_NAME} — {APP_SUBTITLE}")
         self.resize(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT)
+        for icon_path in (APP_ICON_ICO_PATH, APP_ICON_PNG_PATH):
+            if icon_path.exists():
+                icon = QIcon(str(icon_path))
+                if not icon.isNull():
+                    self.setWindowIcon(icon)
+                    break
 
         reader_page = QWidget()
         reader_layout = QVBoxLayout(reader_page)
@@ -556,7 +568,7 @@ class MainWindow(QMainWindow):
             elif self._active_section == "library":
                 title = f"My Library — {self._active_folder}" if self._active_folder else "My Library"
             else:
-                title = "Home — Your Document Drive"
+                title = "Home — LOOkiN Drive"
 
         entries = self._sort_entries(entries)
         self._drive_view.set_documents(

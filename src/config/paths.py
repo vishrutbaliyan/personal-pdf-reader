@@ -12,7 +12,7 @@ def _resolve_bundle_root() -> Path:
 
 def _resolve_data_root(project_root: Path) -> Path:
     if getattr(sys, "frozen", False):
-        return Path.home() / ".driveread" / "data"
+        return Path.home() / ".lookin" / "data"
     return project_root / "data"
 
 
@@ -22,6 +22,7 @@ SRC_ROOT = BUNDLE_ROOT / "src"
 DATA_DIR = _resolve_data_root(PROJECT_ROOT)
 THUMBNAILS_DIR = DATA_DIR / "thumbnails"
 STYLE_DIR = SRC_ROOT / "ui" / "styles"
+ASSETS_DIR = SRC_ROOT / "assets"
 
 PROGRESS_FILE_PATH = DATA_DIR / "progress.json"
 BOOKMARKS_FILE_PATH = DATA_DIR / "bookmarks.json"
@@ -32,3 +33,5 @@ SETTINGS_FILE_PATH = DATA_DIR / "settings.json"
 
 LIGHT_STYLE_PATH = STYLE_DIR / "light.qss"
 DARK_STYLE_PATH = STYLE_DIR / "dark.qss"
+APP_ICON_ICO_PATH = ASSETS_DIR / "app_icon.ico"
+APP_ICON_PNG_PATH = ASSETS_DIR / "app_icon.png"

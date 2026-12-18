@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 
-APP_NAME = "DriveRead"
+APP_NAME = "LOOkiN"
 APP_SUBTITLE = "Document & PDF Reader"
 DEFAULT_WINDOW_WIDTH = 1280
 DEFAULT_WINDOW_HEIGHT = 860

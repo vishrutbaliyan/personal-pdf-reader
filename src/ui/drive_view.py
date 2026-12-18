@@ -271,7 +271,7 @@ class DriveView(QWidget):
         sidebar.setObjectName("DriveSidebar")
         sidebar.setFixedWidth(236)
 
-        brand_title = QLabel("DriveRead")
+        brand_title = QLabel("LOOkiN")
         brand_title.setObjectName("BrandTitle")
         brand_sub = QLabel("Books, PDFs & Docs")
         brand_sub.setObjectName("MutedLabel")

@@ -1,4 +1,4 @@
-# DriveRead — Document & PDF Reader
+# LOOkiN — Document & PDF Reader
 
 A modern desktop document and PDF reader built with Python, PyQt6, and PyMuPDF, featuring a Google Drive-inspired library workspace and a distraction-free reader.
 
@@ -39,3 +39,15 @@ python main.py
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+## Build & Publish for Windows
+
+1. Build the standalone app bundle:
+   ```powershell
+   .\.venv\Scripts\python.exe -m PyInstaller main.spec --noconfirm
+   ```
+2. Package `dist\LOOkiN\` into `release\LOOkiN-Windows.zip`:
+   ```powershell
+   Compress-Archive -Path "dist\LOOkiN" -DestinationPath "release\LOOkiN-Windows.zip" -Force
+   ```
+3. *(Optional)* Compile [installer/LOOkiN.iss](installer/LOOkiN.iss) with **Inno Setup 6** to produce `release\LOOkiN-Setup.exe`, or push a `v*` tag to trigger `.github/workflows/release-windows.yml`.

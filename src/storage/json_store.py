@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 from pathlib import Path
 from typing import Any
 
 
 class JsonStore:
-    """Small JSON persistence helper shared by concrete storage classes."""
+    """Atomic JSON persistence helper shared by concrete storage classes."""
 
     def __init__(self, file_path: Path, default_data: dict[str, Any] | None = None) -> None:
         self._file_path = file_path
@@ -27,9 +29,28 @@ class JsonStore:
 
     def write(self, data: dict[str, Any]) -> None:
         self._file_path.parent.mkdir(parents=True, exist_ok=True)
-        with self._file_path.open("w", encoding="utf-8") as file:
-            json.dump(data, file, indent=2, ensure_ascii=False)
-            file.write("\n")
+        temp_path: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=self._file_path.parent,
+                prefix=f".{self._file_path.stem}_",
+                suffix=".tmp",
+                delete=False,
+            ) as temp_file:
+                temp_path = Path(temp_file.name)
+                json.dump(data, temp_file, indent=2, ensure_ascii=False)
+                temp_file.write("\n")
+                temp_file.flush()
+                os.fsync(temp_file.fileno())
+            os.replace(temp_path, self._file_path)
+        finally:
+            if temp_path is not None and temp_path.exists():
+                try:
+                    temp_path.unlink()
+                except OSError:
+                    pass
 
     def _ensure_file_exists(self) -> None:
         self._file_path.parent.mkdir(parents=True, exist_ok=True)

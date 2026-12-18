@@ -1,122 +1,566 @@
-QMainWindow {
-    background: #f5f7fb;
+/* Google Drive / Notion-inspired Light Theme */
+
+QMainWindow, QDialog, QInputDialog, QMessageBox {
+    background: #f8fafd;
+    color: #1f2937;
+    font-family: "Segoe UI", "Inter", sans-serif;
+    font-size: 13px;
 }
 
-#ReaderToolbar {
+QLabel {
+    color: #1f2937;
+}
+
+#BrandTitle {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1a73e8;
+}
+
+#SectionHeading {
+    font-size: 18px;
+    font-weight: 700;
+    color: #111827;
+}
+
+#SectionSubheading {
+    font-size: 12px;
+    font-weight: 600;
+    color: #4b5563;
+}
+
+#SidebarGroupTitle {
+    font-size: 11px;
+    font-weight: 700;
+    color: #6b7280;
+    letter-spacing: 0.6px;
+}
+
+#PanelHeading {
+    font-size: 15px;
+    font-weight: 700;
+    color: #111827;
+}
+
+#MutedLabel {
+    color: #6b7280;
+    font-size: 12px;
+}
+
+#EmptyStateTitle {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1f2937;
+}
+
+/* Sidebar */
+#DriveSidebar {
+    background: #f0f4f9;
+    border-right: 1px solid #e2e8f0;
+}
+
+#DriveMainArea, #DriveGridHost, #DriveScrollArea {
+    background: #f8fafd;
+}
+
+#DriveHeader {
     background: #ffffff;
-    border-bottom: 1px solid #d9dee8;
+    border-bottom: 1px solid #e5e7eb;
 }
 
+#DriveSearchInput, #SmartSearchInput {
+    background: #eef2f6;
+    color: #111827;
+    border: 1px solid transparent;
+    border-radius: 18px;
+    padding: 8px 14px;
+    font-size: 13px;
+}
+
+#DriveSearchInput:focus, #SmartSearchInput:focus {
+    background: #ffffff;
+    border: 1px solid #1a73e8;
+}
+
+#SmartSearchInput:disabled {
+    background: #f3f4f6;
+    color: #9ca3af;
+}
+
+/* Buttons */
 QPushButton {
-    background: #2563eb;
+    background: #1a73e8;
     color: #ffffff;
     border: none;
-    border-radius: 6px;
-    padding: 8px 14px;
+    border-radius: 8px;
+    padding: 7px 14px;
     font-weight: 600;
 }
 
 QPushButton:hover {
-    background: #1d4ed8;
+    background: #1557b0;
 }
 
 QPushButton:disabled {
-    background: #cbd5e1;
-    color: #64748b;
+    background: #e5e7eb;
+    color: #9ca3af;
 }
 
-QLineEdit {
+#PrimaryPillButton {
     background: #ffffff;
-    color: #0f172a;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    padding: 7px 10px;
-}
-
-QLineEdit:disabled {
-    background: #f1f5f9;
-    color: #94a3b8;
-}
-
-QLabel {
-    color: #1e293b;
-    font-size: 13px;
-}
-
-#DocumentTitle {
-    color: #475569;
+    color: #1f2937;
+    border: 1px solid #dadce0;
+    border-radius: 18px;
+    padding: 10px 16px;
     font-weight: 600;
 }
 
-#PdfViewer {
-    background: #eef2f7;
+#PrimaryPillButton:hover {
+    background: #edf2fa;
+    border-color: #c2d4f8;
 }
 
-#PdfScrollArea {
-    background: #eef2f7;
+#SecondaryButton, #SegmentButton {
+    background: #ffffff;
+    color: #374151;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 6px 12px;
+}
+
+#SecondaryButton:hover, #SegmentButton:hover {
+    background: #f3f4f6;
+}
+
+#SegmentButton:checked {
+    background: #d3e3fd;
+    color: #0b57d0;
+    border-color: #a8c7fa;
+}
+
+#NavItemButton {
+    background: transparent;
+    color: #374151;
     border: none;
+    border-radius: 16px;
+    padding: 8px 12px;
+    text-align: left;
+    font-weight: 500;
 }
 
-#NavigationControls {
-    background: #eef2f7;
-    border-left: 1px solid #d9dee8;
-    border-right: 1px solid #d9dee8;
+#NavItemButton:hover {
+    background: #e4e9f2;
 }
 
-#NavigationControls QPushButton {
-    padding: 10px 8px;
-}
-
-#RightSidebar {
-    background: #ffffff;
-    border-left: 1px solid #d9dee8;
-}
-
-#BookmarksPanel {
-    background: #ffffff;
-    border-bottom: 1px solid #d9dee8;
-}
-
-#SearchResultsPanel {
-    background: #ffffff;
-}
-
-#PanelHeading {
-    color: #0f172a;
-    font-size: 15px;
+#NavItemButton:checked {
+    background: #c2e7ff;
+    color: #001d35;
     font-weight: 700;
 }
 
-#BookmarksList {
+#IconButton, #IconClearButton {
     background: #ffffff;
-    border: 1px solid #d9dee8;
+    color: #4b5563;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 6px 10px;
+    min-width: 30px;
+}
+
+#IconButton:hover, #IconClearButton:hover {
+    background: #f3f4f6;
+    color: #111827;
+}
+
+#GhostButton {
+    background: transparent;
+    color: #1a73e8;
+    border: none;
+    padding: 4px 8px;
+}
+
+#GhostButton:hover {
+    background: #e8f0fe;
+}
+
+#DangerButton {
+    background: #dc2626;
+    color: #ffffff;
+}
+
+#DangerButton:hover {
+    background: #b91c1c;
+}
+
+#DangerGhostButton {
+    background: transparent;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    padding: 5px 10px;
+}
+
+#DangerGhostButton:hover {
+    background: #fef2f2;
+}
+
+#SmallPrimaryButton {
+    background: #1a73e8;
+    color: #ffffff;
+    padding: 4px 10px;
     border-radius: 6px;
+    font-size: 12px;
+}
+
+#SmallSecondaryButton {
+    background: #f3f4f6;
+    color: #374151;
+    border: 1px solid #d1d5db;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+}
+
+#SmallDangerButton {
+    background: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+}
+
+#SmallDangerButton:hover {
+    background: #fee2e2;
+}
+
+/* ComboBox & SpinBox */
+#DriveCombo, #PageJumpSpin {
+    background: #ffffff;
+    color: #1f2937;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 5px 10px;
+}
+
+/* Folders List */
+#FoldersList {
+    background: transparent;
+    border: none;
+    outline: none;
+}
+
+#FoldersList::item {
+    color: #374151;
+    border-radius: 12px;
+    padding: 6px 10px;
+}
+
+#FoldersList::item:hover {
+    background: #e4e9f2;
+}
+
+#FoldersList::item:selected {
+    background: #d3e3fd;
+    color: #0b57d0;
+    font-weight: 600;
+}
+
+/* Document Cards */
+#DocumentCard {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+}
+
+#DocumentCard:hover {
+    border: 1px solid #93c5fd;
+    background: #fcfdff;
+}
+
+#CardThumbnailFrame {
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+#CardThumbnailLabel {
+    color: #64748b;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+#CardFormatBadge, #FormatBadge {
+    background: #e8f0fe;
+    color: #1967d2;
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+#CardFolderBadge {
+    background: #f3f4f6;
+    color: #4b5563;
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 11px;
+}
+
+#CardIconButton, #CardStarButton, #CardDeleteButton {
+    background: transparent;
+    color: #6b7280;
+    border: none;
+    border-radius: 13px;
+    padding: 0px;
+    font-size: 14px;
+}
+
+#CardStarButton {
+    color: #f59e0b;
+}
+
+#CardIconButton:hover, #CardStarButton:hover {
+    background: #f3f4f6;
+}
+
+#CardDeleteButton:hover {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+#CardTitle {
+    font-size: 13px;
+    font-weight: 600;
+    color: #111827;
+}
+
+#CardSubtitle, #CardProgressLabel {
+    font-size: 11px;
+    color: #6b7280;
+}
+
+#CardProgressBar {
+    background: #e5e7eb;
+    border: none;
+    border-radius: 3px;
+}
+
+#CardProgressBar::chunk {
+    background: #1a73e8;
+    border-radius: 3px;
+}
+
+/* Tables */
+#DriveTable {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    gridline-color: #f3f4f6;
+}
+
+#DriveTable::item {
+    padding: 6px 10px;
+    color: #1f2937;
+}
+
+#DriveTable::item:selected {
+    background: #e8f0fe;
+    color: #174ea6;
+}
+
+QHeaderView::section {
+    background: #f9fafb;
+    color: #4b5563;
+    font-weight: 600;
+    padding: 8px 10px;
+    border: none;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+/* Reader View */
+#ReaderToolbar {
+    background: #ffffff;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+#DocumentTitle {
+    font-size: 14px;
+    font-weight: 700;
+    color: #111827;
+}
+
+#PdfViewer, #PdfScrollArea, #PdfPageCanvas {
+    background: #e9edf2;
+    color: #4b5563;
+}
+
+#BottomNavBar {
+    background: #e9edf2;
+}
+
+#NavigationPill {
+    background: #ffffff;
+    border: 1px solid #d1d5db;
+    border-radius: 22px;
+}
+
+#PillNavButton {
+    background: #f3f4f6;
+    color: #1f2937;
+    border-radius: 14px;
+    padding: 6px 14px;
+}
+
+#PillNavButton:hover {
+    background: #e5e7eb;
+}
+
+#PillNavButton:disabled {
+    background: transparent;
+    color: #9ca3af;
+}
+
+/* Inspector Drawer */
+#InspectorDrawer {
+    background: #ffffff;
+    border-left: 1px solid #e5e7eb;
+}
+
+#InspectorTabs::pane {
+    border: none;
+    background: #ffffff;
+}
+
+#InspectorTabs QTabBar::tab {
+    background: #f8fafd;
+    color: #4b5563;
+    padding: 10px 14px;
+    border-bottom: 2px solid transparent;
+    font-weight: 600;
+}
+
+#InspectorTabs QTabBar::tab:selected {
+    color: #1a73e8;
+    background: #ffffff;
+    border-bottom: 2px solid #1a73e8;
+}
+
+#InspectorTabs QTabBar::tab:last {
+    background: rgba(37, 99, 235, 0.12);
+    color: #1d4ed8;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+}
+
+#InspectorTabs QTabBar::tab:last:selected {
+    background: rgba(37, 99, 235, 0.22);
+    color: #1e40af;
+    border-bottom: 2px solid #2563eb;
+}
+
+#BookmarksPanel {
+    background: rgba(37, 99, 235, 0.09);
+    border: none;
+}
+
+#BookmarksPanelHeading {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1d4ed8;
+}
+
+#BookmarksMutedLabel {
+    color: #2563eb;
+    font-size: 12px;
+}
+
+#BookmarksList {
+    background: rgba(37, 99, 235, 0.10);
+    border: 1px solid rgba(59, 130, 246, 0.30);
+    border-radius: 8px;
     padding: 4px;
 }
 
 #BookmarksList::item {
-    color: #1e293b;
-    padding: 8px;
+    color: #1e3a8a;
+    padding: 6px;
+    border-radius: 6px;
 }
 
 #BookmarksList::item:selected {
-    background: #dbeafe;
-    color: #1e3a8a;
+    background: rgba(37, 99, 235, 0.24);
+    color: #1e40af;
 }
 
-#SearchResultsTree {
+#ChaptersList, #SearchResultsTree {
     background: #ffffff;
-    border: 1px solid #d9dee8;
-    border-radius: 6px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
     padding: 4px;
 }
 
-#SearchResultsTree::item {
-    color: #1e293b;
-    padding: 5px;
+#ChaptersList::item, #SearchResultsTree::item {
+    color: #1f2937;
+    padding: 6px;
+    border-radius: 6px;
 }
 
-#SearchResultsTree::item:selected {
-    background: #dbeafe;
-    color: #1e3a8a;
+#ChaptersList::item:selected, #SearchResultsTree::item:selected {
+    background: #e8f0fe;
+    color: #174ea6;
+}
+
+/* Search History Chips */
+#HistoryScrollArea {
+    background: transparent;
+}
+
+#SearchHistoryChip {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 14px;
+}
+
+#ChipLabelButton {
+    background: transparent;
+    color: #1f2937;
+    padding: 2px 4px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+#ChipLabelButton:hover {
+    color: #1a73e8;
+}
+
+#ChipDeleteButton {
+    background: transparent;
+    color: #6b7280;
+    padding: 0px 4px;
+    font-size: 13px;
+    border-radius: 8px;
+}
+
+#ChipDeleteButton:hover {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+QMenu {
+    background: #ffffff;
+    color: #1f2937;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 4px;
+}
+
+QMenu::item {
+    padding: 6px 14px;
+    border-radius: 4px;
+}
+
+QMenu::item:selected {
+    background: #e8f0fe;
+    color: #174ea6;
 }

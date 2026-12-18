@@ -1,47 +1,41 @@
-# Desktop PDF Reader
+# DriveRead — Document & PDF Reader
 
-A desktop PDF reader built with Python, PyQt6, and PyMuPDF.
+A modern desktop document and PDF reader built with Python, PyQt6, and PyMuPDF, featuring a Google Drive-inspired library workspace and a distraction-free reader.
 
 ## Implemented Features
 
-- Open PDF files
-- Render PDF pages
-- Navigate with floating next and previous page controls
-- Display current page and total page count
-- Zoom in, zoom out, and reset zoom to 100%
-- Save the last read page for each PDF
-- Restore the last read page when reopening a PDF
-- Add bookmarks for PDF pages
-- View bookmarks for the active PDF
-- Jump to a bookmarked page
-- Rename, delete, pin, and unpin bookmarks
-- Smart Search for direct page jumps, chapter matches, and full-text matches
-- Clear search results by clearing the search box or using the Clear button
+- **Google Drive-Style Document Workspace**:
+  - **Home, My Library, Recent History, Starred, and All Bookmarks** navigation views
+  - **Grid View** (cover thumbnails, format badges, reading progress bars) and **List View**
+  - **Folders / Collections**: create folders, import entire directories of documents, move files between folders, and delete folders
+  - **Live Library Search & Sorting**: filter by title, format, or folder; sort by last opened, title, or file size
+- **Supported Formats**: PDF (`.pdf`), EPUB (`.epub`), XPS (`.xps`), CBZ (`.cbz`), and FB2 (`.fb2`), including password-protected PDFs
+- **Document Reader**:
+  - High-DPI page rendering with zoom in/out, reset to `100%`, Fit Width, and `Ctrl+Wheel` zoom
+  - Bottom pill navigation bar with Previous/Next buttons and direct page jump input
+  - Automatic reading progress save & restore per document
+- **Bookmarks**:
+  - Save, rename, pin/unpin, jump to page, delete individual bookmarks, or clear all bookmarks for a book or across the whole library
+- **Recent History**:
+  - Automatically tracks opened documents with timestamps and reading progress; remove single entries or clear all history on demand
+- **Smart Search & Chapters**:
+  - Background indexing for fast, non-blocking search across page numbers, chapters/TOC, and full-text matches
+  - Dedicated Chapters (TOC) tab in the Inspector drawer
+  - Reusable recent search history chips with on-demand deletion of individual queries, search results, or full search history
+- **Themes & Shortcuts**:
+  - Live **Light & Dark theme** toggle (`Ctrl+O` Open, `Ctrl+F` Search, `Ctrl+B` Bookmark, `Left`/`Right`/`PgUp`/`PgDown` Navigate, `Ctrl++`/`Ctrl+-`/`Ctrl+0` Zoom)
 
-## User Data
-
-Reading progress is stored in `data/progress.json`. Progress records are keyed by the stable `document_id` generated from each PDF's resolved file path.
-
-Bookmarks are stored in `data/bookmarks.json`. Bookmark lists are keyed by the same `document_id`, and each bookmark stores its ID, page index, label, creation timestamp, and pinned state.
-
-## Smart Search
-
-The toolbar search box supports page numbers, chapter queries, and text queries. Direct page-number searches jump without scanning PDF text. Chapter and text searches build an in-memory cache for the currently opened PDF on first use, then reuse that cache for later searches until another PDF is opened.
-
-## Setup
+## Setup & Run
 
 ```bash
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-```
-
-## Run
-
-```bash
 python main.py
 ```
 
-## Project Structure
+## Tests
 
-The application separates UI, service logic, models, configuration, and utilities so later features such as bookmarks, notes, recent books, dark mode, and AI tools can be added without crowding the main window.
+```bash
+python -m unittest discover -s tests -v
+```

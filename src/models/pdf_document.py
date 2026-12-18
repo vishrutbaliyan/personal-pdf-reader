@@ -10,3 +10,5 @@ class PdfDocument:
     file_path: Path
     title: str
     page_count: int
+    file_format: str = "PDF"
+    file_size_bytes: int = 0

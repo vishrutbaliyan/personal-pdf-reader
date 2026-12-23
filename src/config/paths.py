@@ -29,6 +29,7 @@ BOOKMARKS_FILE_PATH = DATA_DIR / "bookmarks.json"
 RECENT_BOOKS_FILE_PATH = DATA_DIR / "recent_books.json"
 LIBRARY_FILE_PATH = DATA_DIR / "library.json"
 SEARCH_HISTORY_FILE_PATH = DATA_DIR / "search_history.json"
+CHAT_HISTORY_FILE_PATH = DATA_DIR / "ai_chat_history.json"
 SETTINGS_FILE_PATH = DATA_DIR / "settings.json"
 
 LIGHT_STYLE_PATH = STYLE_DIR / "light.qss"

@@ -435,7 +435,7 @@ QHeaderView::section {
 #InspectorTabs QTabBar::tab {
     background: #151920;
     color: #9ca3af;
-    padding: 10px 14px;
+    padding: 9px 10px;
     border-bottom: 2px solid transparent;
     font-weight: 600;
 }
@@ -509,6 +509,74 @@ QHeaderView::section {
 #ChaptersList::item:selected, #SearchResultsTree::item:selected {
     background: #1e3a5f;
     color: #bfdbfe;
+}
+
+/* Help AI Chat Panel */
+#HelpChatPanel {
+    background: #1b2028;
+}
+
+#HelpSettingsButton {
+    background: #232a36;
+    border: 1px solid #334155;
+    border-radius: 16px;
+    padding: 0px;
+}
+
+#HelpSettingsButton:hover {
+    background: #2f3848;
+    border-color: #60a5fa;
+}
+
+#AiProviderBadge {
+    background: #1e293b;
+    color: #93c5fd;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+#QuickActionButton {
+    background: #232a36;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+#QuickActionButton:hover {
+    background: #1e3a5f;
+    border-color: #60a5fa;
+    color: #dbeafe;
+}
+
+#QuickActionButton:disabled {
+    background: #1f242c;
+    color: #6b7280;
+}
+
+#HelpChatBrowser {
+    background: #141820;
+    border: 1px solid #2a303c;
+    border-radius: 8px;
+    padding: 4px;
+}
+
+#HelpChatInput {
+    background: #232a36;
+    color: #f3f4f6;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 7px 10px;
+}
+
+#HelpChatInput:focus {
+    background: #1e242e;
+    border-color: #8ab4f8;
 }
 
 /* Search History Chips */

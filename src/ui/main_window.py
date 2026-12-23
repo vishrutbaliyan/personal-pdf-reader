@@ -32,7 +32,9 @@ from src.config.paths import (
     THUMBNAILS_DIR,
 )
 from src.models.chapter_result import ChapterResult
+from src.models.chat_message import ChatMessage
 from src.models.pdf_document import PdfDocument
+from src.services.ai_chat_service import AiChatService, AiSettings
 from src.services.bookmark_service import BookmarkService
 from src.services.exceptions import PasswordRequiredError, PdfReaderError
 from src.services.library_service import LibraryService
@@ -42,6 +44,7 @@ from src.services.recent_books_service import RecentBooksService
 from src.services.search_service import SearchService, _SearchIndexCache
 from src.storage.progress_store import ProgressStore
 from src.storage.settings_store import SettingsStore
+from src.ui.dialogs.ai_settings_dialog import AiSettingsDialog
 from src.ui.drive_view import DriveDocumentEntry, DriveView, GlobalBookmarkEntry
 from src.ui.navigation_controls import NavigationControls
 from src.ui.panels.inspector_drawer import InspectorDrawer
@@ -138,6 +141,132 @@ class _SearchIndexWorker(QThread):
         return helper._fallback_chapters_from_text(page_count, page_text)
 
 
+class _AiChatWorker(QThread):
+    reply_ready = pyqtSignal(str, str, str)  # doc_id, reply_text, context_label
+    reply_failed = pyqtSignal(str, str)  # doc_id, error_message
+
+    def __init__(
+        self,
+        *,
+        ai_service: AiChatService,
+        settings: AiSettings,
+        document: PdfDocument,
+        password: str | None,
+        current_page_index: int,
+        cached_page_text: dict[int, str] | None,
+        cached_chapters: list[ChapterResult] | None,
+        mode: str,  # "question" | "page" | "chapter" | "document"
+        user_prompt: str,
+        history: list[ChatMessage],
+        parent: QObject | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self._ai_service = ai_service
+        self._settings = settings
+        self._document = document
+        self._password = password
+        self._current_page_index = current_page_index
+        self._cached_page_text = cached_page_text
+        self._cached_chapters = cached_chapters
+        self._mode = mode
+        self._user_prompt = user_prompt
+        self._history = history
+
+    def run(self) -> None:
+        try:
+            page_text, chapters = self._ensure_text_and_chapters()
+            if self._mode == "page":
+                context = self._ai_service.build_page_context(
+                    self._current_page_index,
+                    page_text.get(self._current_page_index, ""),
+                )
+                context_label = f"Page {self._current_page_index + 1}"
+            elif self._mode == "chapter":
+                chapter = self._ai_service.find_chapter_for_page(self._current_page_index, chapters)
+                if chapter is None:
+                    raise PdfReaderError(
+                        "No chapter or table of contents entry was detected for this page. "
+                        "Try 'Summarize Page' or 'Summarize Doc' instead."
+                    )
+                context = self._ai_service.build_chapter_context(chapter, page_text)
+                context_label = chapter.title
+            elif self._mode == "document":
+                context = self._ai_service.build_document_context(
+                    self._document.title,
+                    self._document.page_count,
+                    page_text,
+                )
+                context_label = f"Document ({self._document.page_count}p)"
+            else:
+                context, context_label = self._ai_service.build_relevant_context(
+                    self._user_prompt,
+                    self._document.title,
+                    self._current_page_index,
+                    page_text,
+                )
+
+            reply = self._ai_service.generate_reply(
+                settings=self._settings,
+                user_prompt=self._user_prompt,
+                context_text=context,
+                history=self._history,
+            )
+            self.reply_ready.emit(self._document.document_id, reply, context_label)
+        except Exception as exc:
+            self.reply_failed.emit(self._document.document_id, str(exc))
+
+    def _ensure_text_and_chapters(self) -> tuple[dict[int, str], list[ChapterResult]]:
+        if self._cached_page_text is not None and self._cached_chapters is not None:
+            return self._cached_page_text, self._cached_chapters
+
+        doc: fitz.Document | None = None
+        try:
+            doc = fitz.open(self._document.file_path)
+            if doc.needs_pass and self._password:
+                doc.authenticate(self._password)
+
+            if self._mode == "page":
+                single = {
+                    self._current_page_index: doc.load_page(self._current_page_index).get_text("text")
+                }
+                return single, []
+
+            page_text = {
+                idx: doc.load_page(idx).get_text("text")
+                for idx in range(doc.page_count)
+            }
+            toc_entries: list[tuple[int, str, int]] = []
+            for level, title, page_number in doc.get_toc(simple=True):
+                page_index = int(page_number) - 1
+                cleaned_title = str(title).strip()
+                if cleaned_title and 0 <= page_index < doc.page_count:
+                    toc_entries.append((int(level), cleaned_title, page_index))
+
+            helper = SearchService(PdfService())
+            if toc_entries:
+                chapters: list[ChapterResult] = []
+                for index, (level, title, start_page_index) in enumerate(toc_entries):
+                    end_page_index = doc.page_count - 1
+                    for next_level, _, next_page_index in toc_entries[index + 1 :]:
+                        if next_level <= level:
+                            end_page_index = max(start_page_index, next_page_index - 1)
+                            break
+                    chapters.append(
+                        ChapterResult(
+                            title=title,
+                            start_page_index=start_page_index,
+                            end_page_index=end_page_index,
+                            level=level,
+                        )
+                    )
+            else:
+                chapters = helper._fallback_chapters_from_text(doc.page_count, page_text)
+            return page_text, chapters
+        finally:
+            if doc is not None:
+                doc.close()
+
+
 class MainWindow(QMainWindow):
     """Main window coordinating the Drive-style library workspace and document reader."""
 
@@ -151,6 +280,7 @@ class MainWindow(QMainWindow):
         self._recent_books_service = RecentBooksService()
         self._library_service = LibraryService(pdf_service=self._pdf_service)
         self._settings_store = SettingsStore()
+        self._ai_chat_service = AiChatService(settings_store=self._settings_store)
 
         self._active_section = "home"
         self._active_folder = ""
@@ -160,6 +290,7 @@ class MainWindow(QMainWindow):
         self._theme = str(self._settings_store.get("theme", "light") or "light")
         self._active_password: str | None = None
         self._index_worker: _SearchIndexWorker | None = None
+        self._ai_worker: _AiChatWorker | None = None
         self._thumbnail_in_flight: set[str] = set()
 
         self._stack = QStackedWidget()
@@ -268,6 +399,13 @@ class MainWindow(QMainWindow):
         self._inspector.bookmarks_panel.pin_toggled_requested.connect(self._toggle_bookmark_pin)
         self._inspector.bookmarks_panel.clear_all_requested.connect(self._clear_document_bookmarks)
 
+        self._inspector.help_panel.question_submitted.connect(self._ask_ai_question)
+        self._inspector.help_panel.quick_action_requested.connect(self._run_ai_quick_action)
+        self._inspector.help_panel.settings_requested.connect(self._open_ai_settings_dialog)
+        self._inspector.help_panel.clear_chat_requested.connect(self._clear_ai_chat_history)
+        self._inspector.help_panel.delete_message_requested.connect(self._delete_ai_chat_message)
+        self._inspector.help_panel.page_reference_clicked.connect(self._jump_to_page)
+
     def _setup_shortcuts(self) -> None:
         QShortcut(QKeySequence("Ctrl+O"), self, activated=self._open_file_dialog)
         QShortcut(QKeySequence("Ctrl+F"), self, activated=self._focus_active_search)
@@ -295,6 +433,8 @@ class MainWindow(QMainWindow):
             self.setStyleSheet(style_path.read_text(encoding="utf-8"))
         self._drive_view.set_theme_icon(self._theme)
         self._toolbar.set_theme_icon(self._theme)
+        self._inspector.help_panel.set_theme(self._theme)
+        self._inspector.help_panel.set_settings(self._ai_chat_service.get_settings())
         self._settings_store.set("theme", self._theme)
 
     def _toggle_theme(self) -> None:
@@ -395,6 +535,7 @@ class MainWindow(QMainWindow):
             self._recent_books_service.remove_recent_book(document_id)
             self._progress_store.delete_progress(document_id)
             self._bookmark_service.delete_bookmarks_for_document(document_id)
+            self._ai_chat_service.delete_history_for_document(document_id)
             self._delete_cached_thumbnail(document_id)
         self._refresh_drive_view()
 
@@ -649,6 +790,7 @@ class MainWindow(QMainWindow):
             self._inspector.search_panel.set_history(self._search_service.get_history())
             self._inspector.search_panel.clear_results()
             self._inspector.chapters_panel.set_chapters([])
+            self._refresh_ai_chat()
             self._start_background_index(document, query="")
             self._stack.setCurrentIndex(1)
         return True
@@ -972,8 +1114,139 @@ class MainWindow(QMainWindow):
     def _show_error(self, message: str) -> None:
         QMessageBox.warning(self, APP_NAME, message)
 
+    # ------------------------------------------------------------------
+    # Help AI Chat actions
+    # ------------------------------------------------------------------
+
+    def _refresh_ai_chat(self) -> None:
+        document = self._reader_service.current_document
+        self._inspector.help_panel.set_settings(self._ai_chat_service.get_settings())
+        self._inspector.help_panel.set_document_state(
+            has_document=document is not None,
+            page_count=document.page_count if document else 0,
+        )
+        self._inspector.help_panel.set_messages(self._ai_chat_service.get_messages(document))
+
+    def _open_ai_settings_dialog(self) -> None:
+        dialog = AiSettingsDialog(self._ai_chat_service.get_settings(), self)
+        if dialog.exec() == AiSettingsDialog.DialogCode.Accepted:
+            try:
+                self._ai_chat_service.save_settings(dialog.get_settings())
+                self._refresh_ai_chat()
+            except PdfReaderError as exc:
+                self._show_error(str(exc))
+
+    def _ask_ai_question(self, question: str) -> None:
+        self._start_ai_request(
+            mode="question",
+            user_prompt=question,
+            context_label=f"Page {self._reader_service.current_page_index + 1}",
+        )
+
+    def _run_ai_quick_action(self, mode: str) -> None:
+        page_num = self._reader_service.current_page_index + 1
+        if mode == "page":
+            prompt = f"Summarize and explain Page {page_num} clearly with key takeaways."
+            label = f"Page {page_num}"
+        elif mode == "chapter":
+            prompt = (
+                "Summarize this chapter clearly with its main ideas, key terms, "
+                "and bullet-point takeaways. Cite page numbers."
+            )
+            label = "Current Chapter"
+        else:
+            prompt = (
+                "Provide a clear overview and structured summary of this document, "
+                "including its main topics and key takeaways. Cite page numbers."
+            )
+            label = "Full Document"
+        self._start_ai_request(mode=mode, user_prompt=prompt, context_label=label)
+
+    def _start_ai_request(self, *, mode: str, user_prompt: str, context_label: str) -> None:
+        document = self._reader_service.current_document
+        if document is None:
+            self._show_error("Open a document before using the AI Help assistant.")
+            return
+
+        settings = self._ai_chat_service.get_settings()
+        if not settings.is_configured():
+            self._open_ai_settings_dialog()
+            settings = self._ai_chat_service.get_settings()
+            if not settings.is_configured():
+                return
+
+        if self._ai_worker is not None and self._ai_worker.isRunning():
+            return
+
+        prior_history = self._ai_chat_service.get_messages(document)
+        self._ai_chat_service.add_message(document, "user", user_prompt, context_label=context_label)
+        self._inspector.help_panel.set_messages(self._ai_chat_service.get_messages(document))
+        self._inspector.help_panel.set_busy(True, f"Thinking with {settings.model}...")
+
+        cache = self._search_service._cache
+        cached_text = cache.page_text if (cache and cache.document_id == document.document_id) else None
+        cached_chapters = cache.chapters if (cache and cache.document_id == document.document_id) else None
+
+        worker = _AiChatWorker(
+            ai_service=self._ai_chat_service,
+            settings=settings,
+            document=document,
+            password=self._active_password,
+            current_page_index=self._reader_service.current_page_index,
+            cached_page_text=cached_text,
+            cached_chapters=cached_chapters,
+            mode=mode,
+            user_prompt=user_prompt,
+            history=prior_history,
+            parent=self,
+        )
+        worker.reply_ready.connect(self._on_ai_reply_ready)
+        worker.reply_failed.connect(self._on_ai_reply_failed)
+        self._ai_worker = worker
+        worker.start()
+
+    def _on_ai_reply_ready(self, document_id: str, reply_text: str, context_label: str) -> None:
+        self._inspector.help_panel.set_busy(False)
+        active = self._reader_service.current_document
+        if active is None or active.document_id != document_id:
+            return
+        self._ai_chat_service.add_message(active, "assistant", reply_text, context_label=context_label)
+        self._inspector.help_panel.set_messages(self._ai_chat_service.get_messages(active))
+
+    def _on_ai_reply_failed(self, document_id: str, error_message: str) -> None:
+        self._inspector.help_panel.set_busy(False)
+        active = self._reader_service.current_document
+        if active is None or active.document_id != document_id:
+            return
+        self._show_error(error_message)
+
+    def _delete_ai_chat_message(self, message_id: str) -> None:
+        document = self._reader_service.current_document
+        if document is None:
+            return
+        self._ai_chat_service.delete_message(document, message_id)
+        self._inspector.help_panel.set_messages(self._ai_chat_service.get_messages(document))
+
+    def _clear_ai_chat_history(self) -> None:
+        document = self._reader_service.current_document
+        if document is None:
+            return
+        reply = QMessageBox.question(
+            self,
+            "Clear AI Chat History",
+            f'Delete all AI chat messages for "{document.title}"?',
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+        self._ai_chat_service.clear_document_history(document)
+        self._inspector.help_panel.set_messages([])
+
     def closeEvent(self, event: QCloseEvent) -> None:
         if self._index_worker is not None and self._index_worker.isRunning():
             self._index_worker.wait(500)
+        if self._ai_worker is not None and self._ai_worker.isRunning():
+            self._ai_worker.wait(500)
         self._reader_service.close()
         super().closeEvent(event)
